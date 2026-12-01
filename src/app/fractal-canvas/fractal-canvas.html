@@ -1,0 +1,80 @@
+<canvas
+  #canvas
+  [class.dragging]="dragging()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+  (wheel)="onWheel($event)"
+  (dblclick)="onDoubleClick($event)"
+  (contextmenu)="$event.preventDefault()"
+></canvas>
+
+@if (webglError(); as err) {
+  <div class="error">{{ err }}</div>
+}
+
+<div class="hint" [class.hidden]="!showHint()">
+  @switch (mode()) {
+    @case ('mandelbulb') {
+      <p><strong>Drag</strong> to tumble in 3D &middot; <strong>Scroll / pinch</strong> to zoom</p>
+      <p><strong>Right-drag</strong> or <strong>Shift+drag</strong> up/down to change the power</p>
+    }
+    @case ('julia') {
+      <p><strong>Drag</strong> to spin &middot; <strong>Scroll / pinch</strong> to zoom</p>
+      <p><strong>Right-drag</strong> or <strong>Shift+drag</strong> to morph the fractal</p>
+      <p><strong>Double-click</strong> to zoom in</p>
+    }
+    @case ('kaleido') {
+      <p><strong>Drag</strong> to spin &middot; <strong>Scroll / pinch</strong> to zoom</p>
+      <p><strong>Right-drag</strong> / <strong>Shift+drag</strong>: left/right = speed, up/down = twist</p>
+      <p><strong>Space</strong> pause &middot; <strong>[ ]</strong> speed &middot; <strong>- =</strong> symmetry</p>
+    }
+    @default {
+      <p>The set's geometry is morphing &mdash; <strong>Right-drag</strong> / <strong>Shift+drag</strong> to shape it yourself</p>
+      <p>(left/right = degree, up/down = warp)</p>
+      <p><strong>Drag</strong> to spin &middot; <strong>Scroll / pinch</strong> to zoom</p>
+    }
+  }
+</div>
+
+@if (mode() === 'kaleido') {
+  <aside class="controls" aria-label="Animation controls">
+    <button type="button" class="play" (click)="toggleKaleidoPause()" [title]="kPaused() ? 'Play (Space)' : 'Pause (Space)'">
+      {{ kPaused() ? '▶' : '❚❚' }}
+    </button>
+    <label>
+      <span>Speed <em>{{ kSpeed().toFixed(1) }}</em></span>
+      <input type="range" [min]="kLimits.speed.min" [max]="kLimits.speed.max" step="0.1"
+        [value]="kSpeed()" (input)="setKSpeed(sliderValue($event))" />
+    </label>
+    <label>
+      <span>Symmetry <em>{{ kFolds() }}</em></span>
+      <input type="range" [min]="kLimits.folds.min" [max]="kLimits.folds.max" step="1"
+        [value]="kFolds()" (input)="setKFolds(sliderValue($event))" />
+    </label>
+    <label>
+      <span>Twist <em>{{ kTwist().toFixed(2) }}</em></span>
+      <input type="range" [min]="kLimits.twist.min" [max]="kLimits.twist.max" step="0.05"
+        [value]="kTwist()" (input)="setKTwist(sliderValue($event))" />
+    </label>
+  </aside>
+}
+
+<nav class="hud bottom">
+  <div class="segmented" role="group" aria-label="Visualization">
+    @for (m of modes; track m.id; let i = $index) {
+      <button
+        type="button"
+        [class.active]="mode() === m.id"
+        [attr.aria-pressed]="mode() === m.id"
+        [title]="m.title + ' (' + (i + 1) + ')'"
+        (click)="setMode(m.id)"
+      >
+        {{ m.label }}
+      </button>
+    }
+  </div>
+  <button type="button" (click)="nextPalette()" title="Next palette (P)">Palette: {{ paletteName() }}</button>
+  <button type="button" (click)="reset()" title="Reset view (R)">Reset</button>
+</nav>
